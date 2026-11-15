@@ -338,17 +338,14 @@ def dashboard(db: Session = Depends(get_db)) -> DashboardOut:
     for skill in skills:
         by_status[skill.status] += 1
 
-    # Planned vs logged hours per pillar.
-    # "Optional / Filler" never runs unless there is spare room, and "Meta / Review"
-    # is overhead, not a learning pillar. Counting either distorts the 40/30/20/10 split.
-    # Scoped to the 12-week sprint: that is where the 40/30/20/10 hierarchy applies.
-    # December is deliberately Models-heavy and would swamp the split.
-    pillar_tasks = [t for t in real_tasks if t.phase == "Sprint 12w" and t.category != "Meta / Review"]
-    pillars = ["AI Engineering", "Software Engineering", "Cloud / Infra", "Models / ML"]
-    planned: dict[str, float] = defaultdict(float, {p: 0.0 for p in pillars})
-    logged: dict[str, float] = defaultdict(float, {p: 0.0 for p in pillars})
+    # Planned vs logged hours by category for the current dated plan (the 50/50
+    # Software Engineering / AI Security split). Scoped to the plan's own tasks so
+    # the chart tracks the live roadmap instead of the retired 12-week sprint.
+    plan_tasks = [t for t in real_tasks if t.week is not None and t.start_date and t.start_date >= cfg.start_date]
+    planned: dict[str, float] = defaultdict(float)
+    logged: dict[str, float] = defaultdict(float)
     per_task_hours = progress.hours_by_task(db)
-    for task in pillar_tasks:
+    for task in plan_tasks:
         planned[task.category] += task.estimated_hours or 0
         logged[task.category] += per_task_hours.get(task.id, 0)
     planned_total = sum(planned.values()) or 1
@@ -365,6 +362,10 @@ def dashboard(db: Session = Depends(get_db)) -> DashboardOut:
     week_hours = []
     for rev in db.scalars(select(WeeklyReview).order_by(WeeklyReview.start_date)).all():
         if rev.week_number is None or not rev.start_date or not rev.end_date:
+            continue
+        # Pre-plan history (e.g. the old sprint S1/S2) stays in total hours and the
+        # heatmap, but the plan chart only shows the current plan's weeks.
+        if rev.start_date < cfg.start_date:
             continue
         week_hours.append(
             WeekHours(

@@ -8,8 +8,8 @@ import {
 import { useData, useT } from '../store/useStore'
 
 const TARGET_SHARE: Record<string, number> = {
-  'AI Engineering': 40,
-  'Software Engineering': 30,
+  'AI Engineering': 50,
+  'Software Engineering': 50,
   'Cloud / Infra': 20,
   'Models / ML': 10,
 }
@@ -61,7 +61,12 @@ export function ProgressPage() {
   }, [skills])
 
   const cumulative = useMemo(() => {
-    const rows = reviews.filter((r) => r.week_number != null).sort((a, b) => a.week_number! - b.week_number!)
+    // Only the current plan's weeks: pre-plan history (S1/S2) stays in the hour
+    // totals, not in the plan's cumulative line.
+    const planStart = dashboard?.sprint_start
+    const rows = reviews
+      .filter((r) => r.week_number != null && (!planStart || !r.start_date || r.start_date >= planStart))
+      .sort((a, b) => a.week_number! - b.week_number!)
     const today = dashboard?.today ?? ''
     let real = 0
     let plan = 0

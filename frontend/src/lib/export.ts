@@ -35,10 +35,12 @@ function fmtDate(day: string | null, lang: string): string {
   })
 }
 
-/** Reviews in calendar order (undated history/future last), only real plan weeks + breaks. */
-function orderedReviews(reviews: WeeklyReview[]): WeeklyReview[] {
+/** Reviews in calendar order: the current plan's weeks + breaks, skipping pre-plan
+ * history (e.g. the old sprint S1/S2) so the export matches the live 18-week plan. */
+function orderedReviews(reviews: WeeklyReview[], planStart?: string): WeeklyReview[] {
   return [...reviews]
     .filter((r) => r.week_number != null || r.phase === 'Break')
+    .filter((r) => !planStart || !r.start_date || r.start_date >= planStart)
     .sort((a, b) => (a.start_date ?? '9999').localeCompare(b.start_date ?? '9999'))
 }
 
@@ -54,7 +56,7 @@ export function buildRoadmapMarkdown(data: RoadmapData, lang: string): string {
         plan: 'Week-by-week plan', target: 'target', min: 'min', scope: 'Scope', courses: 'Courses & resources', hours: 'h',
         pause: 'Break', noSessions: 'No sessions' }
 
-  const ordered = orderedReviews(reviews)
+  const ordered = orderedReviews(reviews, settings?.start_date)
   const weekCount = ordered.filter((r) => r.week_number != null).length
   const now = new Date().toLocaleDateString(es ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -118,7 +120,7 @@ export function buildRoadmapMarkdown(data: RoadmapData, lang: string): string {
 export function buildRoadmapJson(data: RoadmapData, lang: string): string {
   const { reviews, days, tasks, resources, settings } = data
   const taskById = new Map(tasks.map((t) => [t.id, t]))
-  const ordered = orderedReviews(reviews)
+  const ordered = orderedReviews(reviews, settings?.start_date)
 
   const weeks = ordered.map((r) => ({
     week: r.week_number,
