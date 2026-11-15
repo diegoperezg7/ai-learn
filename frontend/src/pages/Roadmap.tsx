@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Plus, Search } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, Download, FileJson, FileText, Plus, Search } from 'lucide-react'
 
-import { Badge, Card, Empty, ProgressBar, fmtDate, fmtHours } from '../components/ui'
+import { Badge, Card, Empty, Modal, ProgressBar, fmtDate, fmtHours } from '../components/ui'
 import { DaySession } from '../components/DaySession'
 import { TaskCard } from '../components/TaskCard'
 import { TaskForm } from '../components/TaskForm'
 import type { Task } from '../lib/api'
+import { buildRoadmapJson, buildRoadmapMarkdown, downloadText } from '../lib/export'
 import { useData, usePrefs, useT } from '../store/useStore'
 
 const DONE = new Set(['Completed', 'Interview Ready'])
@@ -29,12 +30,26 @@ interface Group {
 export function Roadmap() {
   const t = useT()
   const lang = usePrefs((s) => s.lang)
-  const { tasks, reviews, days } = useData()
+  const { tasks, reviews, days, resources, settings, toast } = useData()
   const [q, setQ] = useState('')
   const [hideDone, setHideDone] = useState(true)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [showGoals, setShowGoals] = useState<Record<string, boolean>>({})
   const [creating, setCreating] = useState(false)
+  const [exporting, setExporting] = useState(false)
+
+  const exportData = { reviews, days, tasks, resources, settings }
+  const exportMd = () => downloadText('roadmap-ai-learn.md', buildRoadmapMarkdown(exportData, lang), 'text/markdown')
+  const exportJson = () => downloadText('roadmap-ai-learn.json', buildRoadmapJson(exportData, lang), 'application/json')
+  const copyMd = async () => {
+    try {
+      await navigator.clipboard.writeText(buildRoadmapMarkdown(exportData, lang))
+      toast(t('toast.exportCopied'), 'success')
+    } catch {
+      exportMd()
+    }
+    setExporting(false)
+  }
 
   const weekMeta = useMemo(() => {
     const map = new Map<number, { label: string; start: string; end: string; current: boolean }>()
@@ -141,6 +156,9 @@ export function Roadmap() {
         <button className={`btn btn-sm ${hideDone ? 'btn-primary' : ''}`} onClick={() => setHideDone(!hideDone)}>
           <Check size={14} /> {t('rm.hideDone')}
         </button>
+        <button className="btn btn-sm" onClick={() => setExporting(true)}>
+          <Download size={14} /> {t('rm.export')}
+        </button>
         <button className="btn btn-primary btn-sm" onClick={() => setCreating(true)}>
           <Plus size={14} /> {t('form.newTask')}
         </button>
@@ -243,6 +261,27 @@ export function Roadmap() {
       )}
 
       {creating && <TaskForm onClose={() => setCreating(false)} />}
+
+      {exporting && (
+        <Modal
+          title={t('rm.exportTitle')}
+          onClose={() => setExporting(false)}
+          footer={<button className="btn btn-ghost" onClick={() => setExporting(false)}>{t('common.cancel')}</button>}
+        >
+          <p className="small muted" style={{ marginTop: 0 }}>{t('rm.exportHint')}</p>
+          <div className="col" style={{ gap: 8 }}>
+            <button className="btn btn-primary" onClick={copyMd}>
+              <Copy size={15} /> {t('rm.exportCopyMd')}
+            </button>
+            <button className="btn" onClick={() => { exportMd(); setExporting(false) }}>
+              <FileText size={15} /> {t('rm.exportMd')}
+            </button>
+            <button className="btn" onClick={() => { exportJson(); setExporting(false) }}>
+              <FileJson size={15} /> {t('rm.exportJson')}
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   )
 }
