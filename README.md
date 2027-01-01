@@ -300,7 +300,7 @@ sequenceDiagram
 
 ```bash
 cp .env.example .env   # if it does not exist yet
-# Set POSTGRES_PASSWORD in .env to the rotated password. Do not commit it.
+# Set AI_LEARN_DB_PASSWORD in .env to the rotated password. Do not commit it.
 docker compose -f docker-compose.yml -f docker-compose.portal.yml up -d --build
 ```
 
@@ -315,9 +315,9 @@ The override attaches both containers to the proxy network and sets
 Everything is configured with environment variables. See `.env.example`. Copy that
 file to `.env` (it is in `.gitignore` and must not be committed). Secrets do not
 belong in versioned files. On GitHub, non-sensitive values can be repository
-variables; `OLLAMA_URL` (it names internal infrastructure) and `POSTGRES_PASSWORD`
+variables; `OLLAMA_URL` (it names internal infrastructure) and `AI_LEARN_DB_PASSWORD`
 (the rotated Postgres password) are **secrets**. The deploy workflow reads
-`secrets.POSTGRES_PASSWORD`, and `docker-compose.portal.yml` interpolates it into
+`secrets.AI_LEARN_DB_PASSWORD`, and `docker-compose.portal.yml` interpolates it into
 `DATABASE_URL`.
 
 ```bash
@@ -328,8 +328,8 @@ gh secret list   --repo diegoperezg7/ai-learn
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `POSTGRES_PASSWORD` | placeholder in `.env.example`; required on the portal | Postgres password for the portal database. Not stored in git |
-| `DATABASE_URL` | `sqlite:////app/data/hub.db` in local Compose | URL the API receives. On the portal it is built with `POSTGRES_PASSWORD` |
+| `AI_LEARN_DB_PASSWORD` | placeholder in `.env.example`; required on the portal | Postgres password for the portal database. Not stored in git |
+| `DATABASE_URL` | `sqlite:////app/data/hub.db` in local Compose | URL the API receives. On the portal it is built with `AI_LEARN_DB_PASSWORD` |
 | `DATABASE_SCHEMA` | `public` (local) / `ai_learn` (portal) | Database schema |
 | `WEB_PORT` | `5183` | Published frontend port |
 | `REQUIRE_PORTAL_AUTH` | `false` | `true` behind the auth proxy |

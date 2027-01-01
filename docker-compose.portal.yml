@@ -8,8 +8,9 @@ services:
     # donde estaban los backends de las demás apps.
     networks: [hub, edge-hub, edge-db-hub]
     environment:
-      # La contraseña no va en git: .env o el secret POSTGRES_PASSWORD de Actions.
-      DATABASE_URL: "postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@supabase-db:5432/postgres"
+      # Rol propio, limitado al schema ai_learn: la BD la comparten otras apps.
+      # La contraseña no va en git: .env o el secret AI_LEARN_DB_PASSWORD de Actions.
+      DATABASE_URL: "postgresql+psycopg://ai_learn_app:${AI_LEARN_DB_PASSWORD:?AI_LEARN_DB_PASSWORD is required}@supabase-db:5432/postgres"
       DATABASE_SCHEMA: ai_learn
       REQUIRE_PORTAL_AUTH: "true"
       COACH_ENABLED: "true"
